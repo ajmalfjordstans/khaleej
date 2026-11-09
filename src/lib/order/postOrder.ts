@@ -7,11 +7,15 @@
  * order only exists once the webhook has materialized it, after a full-page redirect, so the
  * details are parked in sessionStorage until then).
  */
+import { rememberConsent } from './consent';
+
 export interface PlacedOrderDetails {
   phone: string;
   total: number;
   orderType: string;
   historyKey: string;
+  /** The marketing opt-in given on this order, remembered so checkout only asks on a first order. */
+  marketingOptIn?: boolean;
 }
 
 const PENDING_KEY = 'sc_pending_checkout_details';
@@ -21,6 +25,8 @@ export function recordPlacedOrder(orderId: string, d: PlacedOrderDetails): boole
   try {
     localStorage.setItem(`guest_order_phone_${orderId}`, d.phone);
   } catch { /* best-effort */ }
+
+  rememberConsent(d.phone, d.marketingOptIn === true);
 
   const entry = { id: orderId, phone: d.phone, total: d.total, orderType: d.orderType, createdAt: new Date().toISOString() };
   try {

@@ -72,7 +72,7 @@ export const getPublicMenuApi = (storeId: string): Promise<{ success: boolean; d
 // ── Orders (Guest — no auth) ──────────────────────────────────────────────────
 export interface GuestOrderBody {
   storeId: string;
-  customer: { phone: string; name?: string; email?: string; address?: string; postcode?: string };
+  customer: { phone: string; name?: string; email?: string; address?: string; postcode?: string; marketingOptIn?: boolean };
   orderType: 'TAKEAWAY' | 'DELIVERY';
   scheduledAt?: string;
   items: Array<{

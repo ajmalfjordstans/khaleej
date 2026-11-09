@@ -6,3 +6,8 @@ export const STORE_SLUG = 'khaleej-mandi-house';
 // leave this false unless you need to pause the site without Admin. See useOrderingPaused.
 export const ORDERING_PAUSED_OVERRIDE = true;
 export const ORDERING_PAUSED_MESSAGE = 'Online ordering is unavailable right now. Please check back soon.';
+
+// Where the "Terms & Conditions" / "Privacy Policy" in the checkout consent point. null shows the
+// name as plain text (no link) — set it once this site has the page.
+export const TERMS_URL: string | null = null;
+export const PRIVACY_URL: string | null = null;

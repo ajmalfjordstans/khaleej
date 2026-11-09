@@ -16,6 +16,8 @@ import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import ScheduleModal from './ScheduleModal';
 import PaymentForm from './PaymentForm';
+import ConsentCheckboxes from './ConsentCheckboxes';
+import { getConsentOnFile } from '@/lib/order/consent';
 import { Elements } from '@stripe/react-stripe-js';
 import { getStripe } from '@/lib/order/stripe';
 
@@ -30,6 +32,13 @@ export default function CheckoutPage() {
   const [address, setAddress] = useState('');
   const [postcode, setPostcode] = useState('');
   const [landmark, setLandmark] = useState('');
+  // Opt-in only — unticked by default. GDPR requires this be separate from the contact details
+  // themselves: storing them to fulfil the order needs no consent, using them for marketing does.
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
+  // Required to place an order; ticked fresh each visit, never remembered.
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  // Set once they've tried to place the order, so an unticked terms box can be highlighted.
+  const [triedToPlace, setTriedToPlace] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [deliveryCheck, setDeliveryCheck] = useState<
     { checking: boolean; ok: boolean; message?: string } | null
@@ -191,10 +200,17 @@ export default function CheckoutPage() {
     }
   }
 
+  // Terms & marketing are only asked on a customer's first order; after that checkout just shows
+  // them as already accepted (keyed by phone number — see lib/consent).
+  const consentOnFile = hydrated ? getConsentOnFile(toInternationalPhone(phone)) : null;
+  const termsOk = termsAccepted || !!consentOnFile;
+  const marketingFinal = consentOnFile ? consentOnFile.marketingOptIn : marketingOptIn;
+
   async function handlePlaceOrder() {
+    setTriedToPlace(true);
     const minOrderValue = cart.deliveryDetails?.minOrderValue ?? 0;
     const fieldsError = validateCheckoutFields({
-      name, phone, orderType: cart.orderType, postcode, subtotal, minOrderValue,
+      name, phone, termsAccepted: termsOk, orderType: cart.orderType, postcode, subtotal, minOrderValue,
       storeId, storeClosed, preOrderEnabled, scheduleForLater, deliveryCheck,
     });
     if (fieldsError) { toast.error(fieldsError); return; }
@@ -226,6 +242,7 @@ export default function CheckoutPage() {
           address: orderType === 'DELIVERY' ? address.trim() || undefined : undefined,
           postcode: orderType === 'DELIVERY' ? postcode.trim().toUpperCase() : undefined,
           landmark: orderType === 'DELIVERY' ? landmark.trim() || undefined : undefined,
+          marketingOptIn: marketingFinal,
         },
         items: cartSnapshot.map(item => ({
           menuItemId: item.menuItemId,
@@ -245,6 +262,7 @@ export default function CheckoutPage() {
         total: orderTotal,
         orderType,
         historyKey: session?.user.id ? `sc_orders_${session.user.id}` : 'sc_orders_guest',
+        marketingOptIn: marketingFinal,
       });
 
       const afterOrderPlaced = (orderId: string, orderTotal: number, successMessage: string) => {
@@ -421,6 +439,14 @@ export default function CheckoutPage() {
             value={phone}
             onChange={e => setPhone(e.target.value)}
             className="w-full border border-tan rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent/40 bg-white text-primary"
+          />
+          <ConsentCheckboxes
+            termsAccepted={termsAccepted}
+            marketingOptIn={marketingOptIn}
+            showTermsError={triedToPlace && !termsOk}
+            onFile={consentOnFile}
+            onTermsChange={setTermsAccepted}
+            onMarketingChange={setMarketingOptIn}
           />
         </div>
 

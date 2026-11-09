@@ -25,6 +25,7 @@ export interface DeliveryCheckState {
 export interface CheckoutFieldsInput {
   name: string;
   phone: string;
+  termsAccepted: boolean;
   orderType: string;
   postcode: string;
   subtotal: number;
@@ -43,6 +44,7 @@ export interface CheckoutFieldsInput {
 export function validateCheckoutFields(input: CheckoutFieldsInput): string | null {
   if (!input.name.trim()) return 'Please enter your name.';
   if (!input.phone.trim()) return 'Please enter your phone number.';
+  if (!input.termsAccepted) return 'Please accept the Terms & Conditions to place your order.';
   if (input.orderType === 'DELIVERY' && !input.postcode.trim()) return 'Please enter your postcode.';
   if (
     input.orderType === 'DELIVERY' && input.deliveryCheck &&
