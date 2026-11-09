@@ -17,7 +17,7 @@ import toast from 'react-hot-toast';
 import ScheduleModal from './ScheduleModal';
 import PaymentForm from './PaymentForm';
 import ConsentCheckboxes from './ConsentCheckboxes';
-import { getConsentOnFile } from '@/lib/order/consent';
+import { useConsentOnFile } from '@/lib/order/consent';
 import { Elements } from '@stripe/react-stripe-js';
 import { getStripe } from '@/lib/order/stripe';
 
@@ -61,6 +61,13 @@ export default function CheckoutPage() {
 
   const store = storeData?.data;
   const storeId = store?.id ?? '';
+
+  // Terms & marketing are only asked on a customer's first order (looked up on the server by phone
+  // number, with this browser's memory as a fallback — see lib/consent); afterwards checkout shows
+  // them as already accepted. A hook, so it has to stay above the early returns below.
+  const consentOnFile = useConsentOnFile(storeId, toInternationalPhone(phone), hydrated);
+  const termsOk = termsAccepted || !!consentOnFile;
+  const marketingFinal = !!consentOnFile?.marketingOptIn || marketingOptIn;
   const stripeEnabled = store?.stripeEnabled ?? false;
   const preOrderEnabled = store?.preOrderEnabled ?? false;
   const leadHours = store?.preOrderLeadHours ?? 0;
@@ -200,12 +207,6 @@ export default function CheckoutPage() {
     }
   }
 
-  // Terms & marketing are only asked on a customer's first order; after that checkout just shows
-  // them as already accepted (keyed by phone number — see lib/consent).
-  const consentOnFile = hydrated ? getConsentOnFile(toInternationalPhone(phone)) : null;
-  const termsOk = termsAccepted || !!consentOnFile;
-  const marketingFinal = consentOnFile ? consentOnFile.marketingOptIn : marketingOptIn;
-
   async function handlePlaceOrder() {
     setTriedToPlace(true);
     const minOrderValue = cart.deliveryDetails?.minOrderValue ?? 0;
@@ -242,6 +243,7 @@ export default function CheckoutPage() {
           address: orderType === 'DELIVERY' ? address.trim() || undefined : undefined,
           postcode: orderType === 'DELIVERY' ? postcode.trim().toUpperCase() : undefined,
           landmark: orderType === 'DELIVERY' ? landmark.trim() || undefined : undefined,
+          termsAccepted: termsOk,
           marketingOptIn: marketingFinal,
         },
         items: cartSnapshot.map(item => ({

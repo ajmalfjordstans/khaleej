@@ -72,7 +72,7 @@ export const getPublicMenuApi = (storeId: string): Promise<{ success: boolean; d
 // ── Orders (Guest — no auth) ──────────────────────────────────────────────────
 export interface GuestOrderBody {
   storeId: string;
-  customer: { phone: string; name?: string; email?: string; address?: string; postcode?: string; marketingOptIn?: boolean };
+  customer: { phone: string; name?: string; email?: string; address?: string; postcode?: string; termsAccepted?: boolean; marketingOptIn?: boolean };
   orderType: 'TAKEAWAY' | 'DELIVERY';
   scheduledAt?: string;
   items: Array<{
@@ -135,6 +135,11 @@ export const getMyOrdersApi = (storeId: string, page = 1, limit = 20): Promise<{
 // ── Delivery ──────────────────────────────────────────────────────────────────
 export const checkDeliveryPostcodeApi = (storeId: string, postcode: string, signal?: AbortSignal): Promise<DeliveryZoneCheck> =>
   api.get(`/stores/${storeId}/delivery-check`, { params: { postcode }, signal }).then(r => r.data.data);
+
+// ── Consent (Public) ──────────────────────────────────────────────────────────
+/** Has this phone already accepted the terms / opted in to marketing at this store? */
+export const getConsentStatusApi = (storeId: string, phone: string): Promise<{ termsAccepted: boolean; marketingOptIn: boolean }> =>
+  api.get('/orders/guest/consent-status', { params: { storeId, phone } }).then(r => r.data.data);
 
 // ── Gift Cards (Public) ───────────────────────────────────────────────────────
 export const lookupGiftCardApi = (code: string): Promise<{ success: boolean; data: { code: string; remainingBalance: number; expiresAt: string | null; isExpired: boolean; isActive: boolean } }> =>
