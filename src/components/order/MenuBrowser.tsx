@@ -339,10 +339,10 @@ export default function MenuBrowser() {
       </div>
 
       {/* Search + filters + category pills — sticky so it stays reachable while browsing a long menu */}
-      <div
-        className="sticky z-20 bg-off-white rounded-xl border border-tan mb-6 shadow-sm"
-        style={{ top: 'var(--site-nav-offset, 0px)' }}
-      >
+      {/* top-0, not an offset: the ordering pages have no fixed site navbar to clear (OrderHeader scrolls
+          away). This used to read --site-nav-offset, which only the marketing navbar sets and never
+          clears, so arriving here by clicking through from the home page left the bar floating ~96px down. */}
+      <div className="sticky top-0 z-20 bg-off-white rounded-xl border border-tan mb-6 shadow-sm">
         <div className="flex items-center gap-2 px-4 md:px-6 pt-3 pb-2">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-primary/40 w-4 h-4 pointer-events-none" />
@@ -603,8 +603,7 @@ export default function MenuBrowser() {
 
         {/* Cart card (desktop) — sticky, pinned just below the sticky toolbar */}
         <aside
-          className="hidden lg:flex lg:flex-col sticky max-h-[calc(100vh-150px)] bg-off-white rounded-xl border border-tan overflow-hidden"
-          style={{ top: 'calc(var(--site-nav-offset, 0px) + 130px)' }}
+          className="hidden lg:flex lg:flex-col sticky top-[130px] max-h-[calc(100vh-150px)] bg-off-white rounded-xl border border-tan overflow-hidden"
         >
           <div className="flex-shrink-0 px-4 pt-4 pb-3 border-b border-tan space-y-3">
             <div className="flex items-center justify-between">
