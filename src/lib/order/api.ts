@@ -1,5 +1,6 @@
 import axios from 'axios';
 import Cookies from 'js-cookie';
+import { clearCustomerSession } from './auth';
 import type { Category, Store, StoreHours, DeliveryZoneCheck } from '@/types/order';
 
 // Defaults to the live production ShopCubeServer API so production works even
@@ -30,6 +31,12 @@ api.interceptors.response.use(
       const token = Cookies.get('store_token');
       if (token) {
         redirecting = true;
+        // Clear the rejected session BEFORE navigating — otherwise the auth context's
+        // isTokenValid() (a client-side exp check only, blind to the server's rejection) still
+        // sees a structurally-unexpired token on the login page, isLoggedIn stays true, and the
+        // login page's "already logged in" effect immediately bounces back to /order — which
+        // retries the same request, gets the same 401, and redirects again: an infinite loop.
+        clearCustomerSession();
         window.location.href = '/order/login';
         setTimeout(() => { redirecting = false; }, 2000);
       }

@@ -1,11 +1,13 @@
 'use client';
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { X, Plus, Minus, Check } from 'lucide-react';
+import { X, Plus, Minus, Check, ArrowUpRight } from 'lucide-react';
+import Link from 'next/link';
 import { useCart } from '@/context/OrderCartContext';
 import type { MenuItem, ModifierGroup, Modifier, SelectedModifier } from '@/types/order';
 import { getMinItemPrice, hasRequiredModifiers } from '@/lib/order/pricing';
 import { useOrderingPaused } from '@/lib/order/useOrderingPaused';
+import { markOpenedFromMenu } from '@/lib/order/itemNavigation';
 import toast from 'react-hot-toast';
 
 interface Props {
@@ -120,6 +122,13 @@ export default function ItemModal({ item, onClose }: Props) {
               {showFromPrice && <span className="font-medium text-primary/50 text-xs mr-1">From</span>}
               £{startingPrice.toFixed(2)}
             </p>
+            <Link
+              href={`/order/item/${item.id}`}
+              onClick={markOpenedFromMenu}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline mt-1"
+            >
+              View full details <ArrowUpRight size={12} />
+            </Link>
           </div>
           <button onClick={onClose} className="p-1 rounded-full hover:bg-white/60 transition-colors flex-shrink-0 text-primary">
             <X size={20} />
