@@ -41,6 +41,13 @@ export default function LoginPage({ next }: { next?: string }) {
       const token = result?.data?.token ?? result?.token;
       const user = result?.data?.user ?? result?.user;
       if (!token) throw new Error('No token received.');
+      // /auth/login is shared with staff/admin sign-in (same User table, role field only).
+      // A staff email "succeeds" here but every customer-only endpoint afterwards 401s —
+      // reject it here with a clear message instead of silently storing an unusable session.
+      if (user?.role !== 'CUSTOMER') {
+        toast.error('This email belongs to a staff account. Please use a customer account to order here.');
+        return;
+      }
       login({ token, user });
       toast.success(`Welcome back, ${user.name.split(' ')[0]}!`);
       router.replace(redirect);
