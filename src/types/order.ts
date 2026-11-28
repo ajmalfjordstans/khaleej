@@ -214,6 +214,60 @@ export interface GuestOrder {
   createdAt: string;
 }
 
+export interface PublicTableData {
+  store: Store;
+  table: {
+    id: string;
+    tableNumber: number;
+    label?: string | null;
+  };
+  menu: Category[];
+}
+
+export interface PublicActiveTable {
+  id: string;
+  tableNumber: number;
+  label?: string | null;
+}
+
+export interface TableOrderItemInput {
+  menuItemId: string;
+  quantity: number;
+  notes?: string;
+  modifiers?: Array<{ modifierId: string }>;
+}
+
+export interface TableOrderBody {
+  storeId: string;
+  tableId: string;
+  items: TableOrderItemInput[];
+  guestCount?: number;
+  customer?: { name?: string; phone?: string; email?: string };
+  notes?: string;
+}
+
+export interface TableOrderResultItem {
+  id: string;
+  quantity: number;
+  notes?: string | null;
+  priceAtTime: number | string;
+  selectedModifiers?: { modifierGroupName: string; modifierName: string }[] | null;
+  menuItem?: { name: string } | null;
+}
+
+export interface TableOrderResult {
+  id: string;
+  status: string;
+  orderType: string;
+  table: { id: string; tableNumber: number; label?: string | null };
+  guestCount?: number | null;
+  items: TableOrderResultItem[];
+  subtotal: number;
+  tax: number;
+  total: number;
+  createdAt: string;
+}
+
 export interface DeliveryZoneCheck {
   eligible: boolean;
   postcode?: string | null;

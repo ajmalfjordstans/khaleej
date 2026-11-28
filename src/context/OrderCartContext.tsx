@@ -21,6 +21,7 @@ type Action =
   | { type: 'UPDATE_NOTES'; cartItemId: string; notes: string }
   | { type: 'REMOVE'; cartItemId: string }
   | { type: 'SET_ORDER_TYPE'; orderType: OrderType }
+  | { type: 'SET_TABLE'; tableNumber: string }
   | { type: 'SET_DELIVERY'; details: DeliveryDetails }
   | { type: 'SET_SCHEDULED'; scheduledAt: string | undefined }
   | { type: 'CLEAR' };
@@ -82,6 +83,9 @@ export function reducer(state: Cart, action: Action): Cart {
     case 'SET_ORDER_TYPE':
       return { ...state, orderType: action.orderType, deliveryDetails: action.orderType !== 'DELIVERY' ? undefined : state.deliveryDetails };
 
+    case 'SET_TABLE':
+      return { ...state, tableNumber: action.tableNumber };
+
     case 'SET_DELIVERY':
       return { ...state, deliveryDetails: action.details };
 
@@ -103,6 +107,7 @@ interface CartContextValue {
   updateInstructions: (cartItemId: string, notes: string) => void;
   removeItem: (cartItemId: string) => void;
   setOrderType: (orderType: OrderType) => void;
+  setTableNumber: (tableNumber: string) => void;
   setDeliveryDetails: (details: DeliveryDetails) => void;
   setScheduledAt: (scheduledAt: string | undefined) => void;
   clearCart: () => void;
@@ -116,7 +121,7 @@ interface CartContextValue {
 
 const CartContext = createContext<CartContextValue | null>(null);
 
-const STORAGE_KEY = 'store_cart_khaleej-mandi-house';
+const STORAGE_KEY_PREFIX = 'store_cart_';
 
 function makeEmptyCart(storeId: string): Cart {
   return { storeId, items: [], orderType: 'TAKEAWAY' };
@@ -138,7 +143,7 @@ export function OrderCartProvider({ children, storeId }: { children: React.React
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(`${STORAGE_KEY_PREFIX}${storeId}`);
       if (raw) {
         const saved: Cart = JSON.parse(raw);
         if (saved.storeId === storeId) dispatch({ type: 'LOAD', cart: saved });
@@ -152,7 +157,7 @@ export function OrderCartProvider({ children, storeId }: { children: React.React
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+        localStorage.setItem(`${STORAGE_KEY_PREFIX}${storeId}`, JSON.stringify(cart));
       } catch {
         toast.error("Couldn't save your cart — storage may be full. Items may be lost on refresh.", { id: 'cart-save-fail', duration: 6000 });
       }
@@ -165,6 +170,7 @@ export function OrderCartProvider({ children, storeId }: { children: React.React
   const updateInstructions = useCallback((cartItemId: string, notes: string) => dispatch({ type: 'UPDATE_NOTES', cartItemId, notes }), []);
   const removeItem = useCallback((cartItemId: string) => dispatch({ type: 'REMOVE', cartItemId }), []);
   const setOrderType = useCallback((orderType: OrderType) => dispatch({ type: 'SET_ORDER_TYPE', orderType }), []);
+  const setTableNumber = useCallback((tableNumber: string) => dispatch({ type: 'SET_TABLE', tableNumber }), []);
   const setDeliveryDetails = useCallback((details: DeliveryDetails) => dispatch({ type: 'SET_DELIVERY', details }), []);
   const setScheduledAt = useCallback((scheduledAt: string | undefined) => dispatch({ type: 'SET_SCHEDULED', scheduledAt }), []);
   const clearCart = useCallback(() => dispatch({ type: 'CLEAR' }), []);
@@ -177,7 +183,7 @@ export function OrderCartProvider({ children, storeId }: { children: React.React
   return (
     <CartContext.Provider value={{
       cart, addItem, updateQuantity, updateInstructions, removeItem,
-      setOrderType, setDeliveryDetails, setScheduledAt, clearCart,
+      setOrderType, setTableNumber, setDeliveryDetails, setScheduledAt, clearCart,
       itemCount, subtotal, tax, total, hydrated,
     }}>
       {children}

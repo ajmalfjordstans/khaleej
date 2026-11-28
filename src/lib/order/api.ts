@@ -1,7 +1,7 @@
 import axios from 'axios';
 import Cookies from 'js-cookie';
 import { clearCustomerSession } from './auth';
-import type { Category, Store, StoreHours, DeliveryZoneCheck } from '@/types/order';
+import type { Category, Store, StoreHours, DeliveryZoneCheck, PublicTableData, PublicActiveTable, TableOrderBody, TableOrderResult } from '@/types/order';
 
 // Defaults to the live production ShopCubeServer API so production works even
 // if NEXT_PUBLIC_API_URL isn't set in the deployment's env vars. Note this is
@@ -138,6 +138,16 @@ export const getMyOrdersApi = (storeId: string, page = 1, limit = 20): Promise<{
   pagination: { page: number; limit: number; total: number; totalPages: number };
 }> =>
   api.get('/customers/me/orders', { params: { storeId, page, limit } }).then(r => r.data);
+
+// ── QR Table Ordering (Public — no auth) ──────────────────────────────────────
+export const getPublicTableApi = (slug: string, tableNumber: number | string): Promise<{ success: boolean; data: PublicTableData }> =>
+  api.get(`/tables/public/${slug}/${tableNumber}`).then(r => r.data);
+
+export const getPublicTablesApi = (slug: string): Promise<{ success: boolean; data: PublicActiveTable[] }> =>
+  api.get(`/tables/public/${slug}`).then(r => r.data);
+
+export const createTableOrderApi = (body: TableOrderBody): Promise<{ success: boolean; data: TableOrderResult; message: string }> =>
+  api.post('/orders/table', body).then(r => r.data);
 
 // ── Delivery ──────────────────────────────────────────────────────────────────
 export const checkDeliveryPostcodeApi = (storeId: string, postcode: string, signal?: AbortSignal): Promise<DeliveryZoneCheck> =>
