@@ -39,6 +39,12 @@ export default function sitemap() {
       priority: 0.5,
     },
     {
+      url: `${baseUrl}/cookies`,
+      lastModified: new Date('2026-12-19'),
+      changeFrequency: 'yearly',
+      priority: 0.2,
+    },
+    {
       url: `${baseUrl}/blog`,
       lastModified: new Date(),
       changeFrequency: 'weekly',

@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import React from 'react'
 import { usePathname } from 'next/navigation'
+import { PRIVACY_URL, TERMS_URL } from '@/lib/order/config'
 
 export default function Footer() {
   const pathname = usePathname()
@@ -65,11 +66,18 @@ export default function Footer() {
           </div>
           <div className='pt-[40px] flex flex-col'>
             <Link
-              href=''
-              className='mt-3'>Terms & Conditions</Link>
+              href={TERMS_URL}
+              className='mt-3'>Ordering Terms</Link>
             <Link
-              href=''
-              className='mt-3'>Privacy Policy</Link>
+              href={PRIVACY_URL}
+              className='mt-3'>Ordering Privacy Notice</Link>
+            <Link
+              href='/cookies'
+              className='mt-3'>Cookie Policy</Link>
+            <button
+              type='button'
+              data-cookie-settings=''
+              className='mt-3 text-left'>Cookie Settings</button>
             <Image
               src='/hmc white.png'
               height={100}

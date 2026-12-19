@@ -157,29 +157,21 @@ export default function RootLayout({ children, isAdminPage }) {
           }}
         />
         {/* End Schema Markup */}
-        {/* Google Tag Manager */}
+        {/* The cookie banner. It loads Google Tag Manager (data-gtm) only once "analytics" is allowed:
+            don't add Google's own snippet here. When the cookie policy (app/cookies) changes, change
+            data-version too, and visitors are asked again. Shared script: ShopCubeStore lib/cookieConsent.ts */}
         <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-5W5VLGC4');`,
-          }}
+          async
+          src="https://store.shopcube.co.uk/sc-assets/cookie-consent.js"
+          data-cookie-consent=""
+          data-store={STORE_SLUG}
+          data-categories="analytics,media"
+          data-policy="/cookies"
+          data-version="2026-12-19"
+          data-gtm="GTM-5W5VLGC4"
         />
-        {/* End Google Tag Manager */}
       </head>
       <body className={`${nunito.className} ${source.variable} ${julius.variable} ${montserrat.variable} overflow-x-hidden`}>
-        {/* Google Tag Manager (noscript) */}
-        <noscript>
-          <iframe
-            src="https://www.googletagmanager.com/ns.html?id=GTM-5W5VLGC4"
-            height="0"
-            width="0"
-            style={{ display: "none", visibility: "hidden" }}
-          ></iframe>
-        </noscript>
-        {/* End Google Tag Manager (noscript) */}
         <ContextProvider>
           <OrderCartProvider storeId={STORE_SLUG}>
             {children}

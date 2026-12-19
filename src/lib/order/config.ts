@@ -8,6 +8,6 @@ export const ORDERING_PAUSED_OVERRIDE = true;
 export const ORDERING_PAUSED_MESSAGE = 'Online ordering is unavailable right now. Please check back soon.';
 
 // Where the "Terms & Conditions" / "Privacy Policy" in the checkout consent point. null shows the
-// name as plain text (no link) — set it once this site has the page.
-export const TERMS_URL: string | null = null;
-export const PRIVACY_URL: string | null = null;
+// name as plain text (no link). These are ShopCube's shared ordering pages, which show this store's details.
+export const TERMS_URL: string | null = `https://store.shopcube.co.uk/store/${STORE_SLUG}/terms`;
+export const PRIVACY_URL: string | null = `https://store.shopcube.co.uk/store/${STORE_SLUG}/privacy`;
