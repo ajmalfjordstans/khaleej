@@ -40,7 +40,7 @@ export default function sitemap() {
     },
     {
       url: `${baseUrl}/cookies`,
-      lastModified: new Date('2026-12-19'),
+      lastModified: new Date('2026-12-22'),
       changeFrequency: 'yearly',
       priority: 0.2,
     },

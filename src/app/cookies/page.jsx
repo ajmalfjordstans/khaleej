@@ -7,21 +7,21 @@ export const metadata = {
   alternates: { canonical: 'https://www.khaleejmandi.co.uk/cookies' },
 }
 
-// Keep this in step with what the website really uses. After a change, also change data-version on
-// the cookie banner in app/layout.js.
+// Keep this in step with what the website really uses. After a change, also change version on
+// the cookie notice in app/layout.js.
 export default function CookiesPage() {
   return (
     <div>
       <Navbar />
       <main className='container mx-auto max-w-3xl container-px py-16 font-source leading-relaxed text-gray-700'>
         <h1 className='font-julius text-3xl text-gray-900'>Cookie Policy</h1>
-        <p className='mt-2 text-sm text-gray-500'>Khaleej Mandi House · Last updated 19 December 2026</p>
+        <p className='mt-2 text-sm text-gray-500'>Khaleej Mandi House · Last updated 22 December 2026</p>
         <div className='space-y-3'>
           <h2 className='pt-6 text-xl font-bold text-gray-900'>What we use</h2>
           <p>Cookies and browser storage are small pieces of information kept on your device. The necessary items below are always on, because the website needs them. Optional items are used only if you allow them.</p>
           <h2 className='pt-6 text-xl font-bold text-gray-900'>Necessary</h2>
           <ul className='list-disc space-y-2 pl-5'>
-            <li><strong>sc_cookie_choice</strong>: Remembering your cookie choice, with a random number for your browser. <em>We ask again after 6 months.</em></li>
+            <li><strong>sc_cookie_choice</strong>: Remembering your cookie choice, in your browser. <em>We ask again after 6 months.</em></li>
             <li><strong>store_token (cookie) and store_session</strong>: Keeping you signed in, if you sign in. <em>7 days for the cookie; store_session until you sign out.</em></li>
             <li><strong>store_cart_…</strong>: Remembering your basket and checkout details. <em>Until you order, empty the basket or clear your browser.</em></li>
             <li><strong>sc_orders_… and guest_order_phone_…</strong>: Following recent orders and filling in your details next time. <em>Until you clear your browser.</em></li>
@@ -37,7 +37,7 @@ export default function CookiesPage() {
           </ul>
           <h2 className='pt-6 text-xl font-bold text-gray-900'>Your choice</h2>
           <p>You can change your mind at any time: <button type="button" data-cookie-settings="" className='underline'>open cookie settings</button>. Refusing optional items does not stop you using the website or ordering.</p>
-          <p>We keep a record of each choice for 24 months: a random number for your browser, this website’s address, what you allowed, the time and the policy version. It does not contain your name, email address or IP address. SHOPCUBE LTD keeps these records for us.</p>
+          <p>Your choice is kept only in your browser and is not sent to us. If you stop allowing analytics, the _ga cookies are removed.</p>
           <h2 className='pt-6 text-xl font-bold text-gray-900'>Your browser</h2>
           <p>You can also delete or block cookies and site data in your browser’s settings. If you block necessary items, parts of the website may stop working.</p>
           <h2 className='pt-6 text-xl font-bold text-gray-900'>Contact</h2>

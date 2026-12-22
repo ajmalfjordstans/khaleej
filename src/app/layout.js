@@ -4,6 +4,7 @@ import { ContextProvider } from '@/context/context'
 import { OrderCartProvider } from '@/context/OrderCartContext'
 import { STORE_SLUG } from '@/lib/order/config'
 import FloatingCallButton from '@/components/FloatingCallButton'
+import { CookieConsent } from '@/components/cookie-consent'
 
 const nunito = Nunito_Sans({
   subsets: ['latin']
@@ -63,84 +64,84 @@ export default function RootLayout({ children, isAdminPage }) {
               {
                 "@context": "https://schema.org",
                 "@type": "Restaurant",
-                "name": "Khaleej Mandi House",
-                "description": "Authentic Mandi restaurant in Leicester, UK. Serving traditional Yemeni and Middle Eastern cuisine including Mandi, Kabsa, Madghout, Maqluba and Madhbi.",
-                "url": "https://www.khaleejmandi.co.uk",
-                "telephone": "+441165074571",
-                "email": "info@khaleejmandi.co.uk",
-                "servesCuisine": ["Middle Eastern", "Yemeni", "Arabic"],
-                "priceRange": "££",
-                "address": {
+                name: "Khaleej Mandi House",
+                description: "Authentic Mandi restaurant in Leicester, UK. Serving traditional Yemeni and Middle Eastern cuisine including Mandi, Kabsa, Madghout, Maqluba and Madhbi.",
+                url: "https://www.khaleejmandi.co.uk",
+                telephone: "+441165074571",
+                email: "info@khaleejmandi.co.uk",
+                servesCuisine: ["Middle Eastern", "Yemeni", "Arabic"],
+                priceRange: "££",
+                address: {
                   "@type": "PostalAddress",
-                  "streetAddress": "12-14 Highfield St",
-                  "addressLocality": "Leicester",
-                  "postalCode": "LE2 1AB",
-                  "addressCountry": "GB"
+                  streetAddress: "12-14 Highfield St",
+                  addressLocality: "Leicester",
+                  postalCode: "LE2 1AB",
+                  addressCountry: "GB"
                 },
-                "openingHoursSpecification": {
+                openingHoursSpecification: {
                   "@type": "OpeningHoursSpecification",
-                  "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
-                  "opens": "12:00",
-                  "closes": "23:00"
+                  dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+                  opens: "12:00",
+                  closes: "23:00"
                 },
-                "sameAs": [
+                sameAs: [
                   "https://www.facebook.com/profile.php?id=61552072526576",
                   "https://instagram.com/khaleejmandi.uk"
                 ],
-                "image": "https://www.khaleejmandi.co.uk/icon.jpg",
-                "hasMap": "https://maps.google.com/?q=12-14+Highfield+St,+Leicester+LE2+1AB",
-                "acceptsReservations": "https://www.khaleejmandi.co.uk/book-now",
-                "potentialAction": {
+                image: "https://www.khaleejmandi.co.uk/icon.jpg",
+                hasMap: "https://maps.google.com/?q=12-14+Highfield+St,+Leicester+LE2+1AB",
+                acceptsReservations: "https://www.khaleejmandi.co.uk/book-now",
+                potentialAction: {
                   "@type": "ReserveAction",
-                  "target": {
+                  target: {
                     "@type": "EntryPoint",
-                    "urlTemplate": "https://www.khaleejmandi.co.uk/book-now",
-                    "inLanguage": "en",
-                    "actionPlatform": [
+                    urlTemplate: "https://www.khaleejmandi.co.uk/book-now",
+                    inLanguage: "en",
+                    actionPlatform: [
                       "http://schema.org/DesktopWebPlatform",
                       "http://schema.org/MobileWebPlatform"
                     ]
                   },
-                  "result": {
+                  result: {
                     "@type": "Reservation",
-                    "name": "Table Reservation"
+                    name: "Table Reservation"
                   }
                 }
               },
               {
                 "@context": "https://schema.org",
                 "@type": "Menu",
-                "name": "Khaleej Mandi House Menu",
-                "url": "https://www.khaleejmandi.co.uk/menu",
-                "hasMenuSection": [
+                name: "Khaleej Mandi House Menu",
+                url: "https://www.khaleejmandi.co.uk/menu",
+                hasMenuSection: [
                   {
                     "@type": "MenuSection",
-                    "name": "Know Your Rice",
-                    "hasMenuItem": [
+                    name: "Know Your Rice",
+                    hasMenuItem: [
                       {
                         "@type": "MenuItem",
-                        "name": "Mandi",
-                        "description": "Chicken & Lamb Mandi cooked with special Golden Sella Basmati rice. Slow-cooked in the oven."
+                        name: "Mandi",
+                        description: "Chicken & Lamb Mandi cooked with special Golden Sella Basmati rice. Slow-cooked in the oven."
                       },
                       {
                         "@type": "MenuItem",
-                        "name": "Madghout",
-                        "description": "Yemen's Madghout with aromatic Basmati rice, cooked in pressure cooker with tasty meat."
+                        name: "Madghout",
+                        description: "Yemen's Madghout with aromatic Basmati rice, cooked in pressure cooker with tasty meat."
                       },
                       {
                         "@type": "MenuItem",
-                        "name": "Kabsa",
-                        "description": "Long Basmati rice with tomatoes and aromatic spices, a traditional Middle Eastern dish."
+                        name: "Kabsa",
+                        description: "Long Basmati rice with tomatoes and aromatic spices, a traditional Middle Eastern dish."
                       },
                       {
                         "@type": "MenuItem",
-                        "name": "Maqluba",
-                        "description": "A delightful blend of flavours and textures — a popular Middle Eastern dish cooked upside down."
+                        name: "Maqluba",
+                        description: "A delightful blend of flavours and textures — a popular Middle Eastern dish cooked upside down."
                       },
                       {
                         "@type": "MenuItem",
-                        "name": "Madhbi",
-                        "description": "Long-grain Basmati rice with saffron and cardamom, grilled or roasted meat, an Arabian experience."
+                        name: "Madhbi",
+                        description: "Long-grain Basmati rice with saffron and cardamom, grilled or roasted meat, an Arabian experience."
                       }
                     ]
                   }
@@ -149,27 +150,14 @@ export default function RootLayout({ children, isAdminPage }) {
               {
                 "@context": "https://schema.org",
                 "@type": "ImageObject",
-                "contentUrl": "https://www.khaleejmandi.co.uk/icon.jpg",
-                "name": "Khaleej Mandi House",
-                "description": "Khaleej Mandi House - Authentic Middle Eastern Restaurant in Leicester, UK"
+                contentUrl: "https://www.khaleejmandi.co.uk/icon.jpg",
+                name: "Khaleej Mandi House",
+                description: "Khaleej Mandi House - Authentic Middle Eastern Restaurant in Leicester, UK"
               }
             ])
           }}
         />
         {/* End Schema Markup */}
-        {/* The cookie banner. It loads Google Tag Manager (data-gtm) only once "analytics" is allowed:
-            don't add Google's own snippet here. When the cookie policy (app/cookies) changes, change
-            data-version too, and visitors are asked again. Shared script: ShopCubeStore lib/cookieConsent.ts */}
-        <script
-          async
-          src="https://store.shopcube.co.uk/sc-assets/cookie-consent.js"
-          data-cookie-consent=""
-          data-store={STORE_SLUG}
-          data-categories="analytics,media"
-          data-policy="/cookies"
-          data-version="2026-12-19"
-          data-gtm="GTM-5W5VLGC4"
-        />
       </head>
       <body className={`${nunito.className} ${source.variable} ${julius.variable} ${montserrat.variable} overflow-x-hidden`}>
         <ContextProvider>
@@ -178,6 +166,36 @@ export default function RootLayout({ children, isAdminPage }) {
             <FloatingCallButton />
           </OrderCartProvider>
         </ContextProvider>
+        {/* Cookie notice. Google Tag Manager (gtmId) loads only once "analytics" is allowed: don't add
+            Google's own snippet. When app/cookies changes, change version too, and visitors are asked again. */}
+        <CookieConsent
+          config={{
+            version: "2026-12-22",
+            policyHref: "/cookies",
+            necessary: "Your cookie choice, sign-in, basket and checkout details, so the website and ordering work.",
+            gtmId: "GTM-5W5VLGC4",
+            categories: [
+              {
+                key: "analytics",
+                title: "Analytics",
+                description: "Google Analytics counts visits and shows which pages are used. It sets the _ga cookies."
+              },
+              {
+                key: "media",
+                title: "Maps and videos",
+                description: "Shows our Google map on the contact page. Google may set its own cookies."
+              }
+            ],
+            theme: {
+              background: "#ffffff",
+              text: "#111827",
+              muted: "#4b5563",
+              accent: "#89182E",
+              accentText: "#ffffff",
+              border: "#e5e7eb"
+            }
+          }}
+        />
       </body>
     </html>
   )
