@@ -3,6 +3,7 @@ import './globals.css'
 import { ContextProvider } from '@/context/context'
 import { OrderCartProvider } from '@/context/OrderCartContext'
 import { STORE_SLUG } from '@/lib/order/config'
+import { BASE_URL } from '@/lib/order/api'
 import FloatingCallButton from '@/components/FloatingCallButton'
 import { CookieConsent } from '@/components/cookie-consent'
 
@@ -170,10 +171,11 @@ export default function RootLayout({ children, isAdminPage }) {
             Google's own snippet. When app/cookies changes, change version too, and visitors are asked again. */}
         <CookieConsent
           config={{
-            version: "2026-12-22",
+            version: "2026-12-24",
             policyHref: "/cookies",
             necessary: "Your cookie choice, sign-in, basket and checkout details, so the website and ordering work.",
             gtmId: "GTM-5W5VLGC4",
+            record: { api: BASE_URL, store: STORE_SLUG },
             categories: [
               {
                 key: "analytics",

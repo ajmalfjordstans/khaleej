@@ -9,7 +9,7 @@ import type { Category, Store, StoreHours, DeliveryZoneCheck, PublicTableData, P
 // there, not on the bare "shop-cube-server.vercel.app" host some other
 // ShopCube storefronts default to. Override locally via .env.local to point
 // at a local ShopCubeServer instead.
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'https://prod-shop-cube-server.vercel.app/api';
+export const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'https://prod-shop-cube-server.vercel.app/api';
 
 export const api = axios.create({ baseURL: BASE_URL });
 

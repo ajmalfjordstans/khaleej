@@ -1,13 +1,16 @@
 'use client';
 
-// Cookie notice and settings for this website. The visitor's choice is kept only in their own
-// browser (the sc_cookie_choice cookie); nothing is sent to a server. The same file is copied into
-// each ShopCube restaurant website: keep the copies in step. Cardiff Catering Company has its own
-// version (components/CookieBanner.js) that this one follows.
+// Cookie notice and settings for this website. The visitor's choice is kept in their own browser
+// (the sc_cookie_choice cookie) and, with `record` set, also sent to ShopCube so the restaurant can
+// see it in Admin → Cookie choices. The Nombox, TyMalabar, Zaza and Pastai websites have an older
+// copy without `record`: they offer no choice, so there is nothing to record. Copy this file there if
+// they ever get an optional category. Cardiff Catering Company has its own version
+// (context/CookieConsentContext.js).
 //
 // - categories: the optional things this site uses. With none, the banner is a short notice with
 //   an OK button, as there is nothing to accept or refuse.
 // - version: change it whenever the cookie policy page changes, and visitors are asked again.
+// - record: the ShopCube API address and this restaurant's store slug.
 // - gtmId: Google Tag Manager loads only after "analytics" is allowed.
 // - Any element with data-cookie-settings opens the settings.
 
@@ -38,11 +41,13 @@ export type CookieConsentConfig = {
   necessary: string;
   categories: CookieCategory[];
   gtmId?: string;
+  record?: { api: string; store?: string };
   theme: CookieTheme;
 };
 
 type Choices = Partial<Record<CookieCategoryKey, boolean>>;
-type SavedChoice = { version: string; choices: Choices; savedAt: number };
+// id: a random number for this browser. sent: ShopCube has saved this choice.
+type SavedChoice = { version: string; choices: Choices; savedAt: number; id?: string; sent?: boolean };
 
 const COOKIE_NAME = 'sc_cookie_choice';
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 183; // about 6 months
@@ -75,15 +80,69 @@ export function openCookieSettings() {
   window.dispatchEvent(new Event(OPEN_EVENT));
 }
 
-function readChoice(config: CookieConsentConfig): SavedChoice | null {
+function readCookie(): SavedChoice | null {
   try {
     const prefix = `${COOKIE_NAME}=`;
     const entry = document.cookie
       .split(';')
       .map((part) => part.trim())
       .find((part) => part.startsWith(prefix));
-    if (!entry) return null;
-    const parsed = JSON.parse(decodeURIComponent(entry.slice(prefix.length))) as SavedChoice;
+    return entry ? (JSON.parse(decodeURIComponent(entry.slice(prefix.length))) as SavedChoice) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCookie(choice: SavedChoice) {
+  try {
+    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+    const age = Math.max(0, MAX_AGE_SECONDS - Math.floor((Date.now() - choice.savedAt) / 1000));
+    document.cookie = `${COOKIE_NAME}=${encodeURIComponent(JSON.stringify(choice))}; Path=/; Max-Age=${age}; SameSite=Lax${secure}`;
+  } catch {
+    /* cookies blocked: the choice still applies to this page view */
+  }
+}
+
+function newVisitorId(): string {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  // Older browsers: the same kind of random id, built by hand.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+}
+
+/** Best effort: the website works the same if this fails, and it is tried again on the next page load. */
+function sendChoice(config: CookieConsentConfig, choice: SavedChoice) {
+  if (!config.record || !config.categories.length || !choice.id || choice.sent) return;
+  fetch(`${config.record.api.replace(/\/+$/, '')}/cookie-consents`, {
+    method: 'POST',
+    keepalive: true,
+    credentials: 'omit',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      visitorId: choice.id,
+      policyVersion: choice.version,
+      store: config.record.store,
+      offered: config.categories.map((c) => c.key),
+      choices: choice.choices,
+    }),
+  })
+    .then((res) => {
+      // A refused record (400) would be refused again; anything else is worth another try.
+      if (!res.ok && res.status !== 400) return;
+      choice.sent = true;
+      if (saved === choice) writeCookie(choice);
+    })
+    .catch(() => {
+      /* offline or blocked */
+    });
+}
+
+function readChoice(config: CookieConsentConfig): SavedChoice | null {
+  try {
+    const parsed = readCookie();
     if (!parsed || parsed.version !== config.version || typeof parsed.savedAt !== 'number') return null;
     if (Date.now() - parsed.savedAt >= MAX_AGE_SECONDS * 1000) return null;
     const choices: Choices = {};
@@ -91,7 +150,7 @@ function readChoice(config: CookieConsentConfig): SavedChoice | null {
       if (typeof parsed.choices?.[c.key] !== 'boolean') return null;
       choices[c.key] = parsed.choices[c.key];
     }
-    return { version: parsed.version, choices, savedAt: parsed.savedAt };
+    return { version: parsed.version, choices, savedAt: parsed.savedAt, id: parsed.id, sent: parsed.sent };
   } catch {
     return null;
   }
@@ -104,13 +163,11 @@ export function saveCookieChoices(choices: Choices) {
   const complete: Choices = {};
   for (const c of config.categories) complete[c.key] = Boolean(choices[c.key]);
   const next: SavedChoice = { version: config.version, choices: complete, savedAt: Date.now() };
-  try {
-    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-    document.cookie = `${COOKIE_NAME}=${encodeURIComponent(JSON.stringify(next))}; Path=/; Max-Age=${MAX_AGE_SECONDS}; SameSite=Lax${secure}`;
-  } catch {
-    /* cookies blocked: the choice still applies to this page view */
-  }
+  // The same id is kept when someone changes their mind, so the records form a history.
+  if (config.record) next.id = saved?.id ?? readCookie()?.id ?? newVisitorId();
+  writeCookie(next);
   setSaved(next);
+  sendChoice(config, next);
 }
 
 // ---- Google Tag Manager, only with "analytics" allowed ----
@@ -177,6 +234,7 @@ export function CookieConsent({ config }: { config: CookieConsentConfig }) {
   useEffect(() => {
     activeConfig = config;
     setSaved(readChoice(config));
+    if (saved) sendChoice(config, saved);
   }, [config]);
 
   useEffect(() => {
