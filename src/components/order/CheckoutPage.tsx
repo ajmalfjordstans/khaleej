@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ArrowLeft, Loader2, MapPin, Calendar, ChevronRight, Gift, X, Clock } from 'lucide-react';
 import { useCart } from '@/context/OrderCartContext';
 import { recordPlacedOrder, savePendingOrderDetails, type PlacedOrderDetails } from '@/lib/order/postOrder';
+import { analyticsItems, trackBeginCheckout } from '@/lib/order/orderAnalytics';
 import { useAuth } from '@/context/OrderAuthContext';
 import { getStoreBySlugApi, createGuestOrderApi, createGuestCheckoutIntentApi, checkDeliveryPostcodeApi, lookupGiftCardApi } from '@/lib/order/api';
 import { STORE_SLUG, ORDERING_PAUSED_MESSAGE } from '@/lib/order/config';
@@ -173,6 +174,13 @@ export default function CheckoutPage() {
     return () => { clearTimeout(timer); controller.abort(); };
   }, [postcode, cart.orderType, storeId, address, setDeliveryDetails]);
 
+  const checkoutTracked = useRef(false);
+  useEffect(() => {
+    if (!hydrated || !cart.items.length || checkoutTracked.current) return;
+    checkoutTracked.current = true;
+    trackBeginCheckout(cart.items);
+  }, [hydrated, cart.items]);
+
   // Waits for `hydrated`: this effect runs before the cart provider has loaded the saved cart,
   // so opening or refreshing checkout directly used to see an empty cart and bounce to the menu.
   useEffect(() => {
@@ -263,6 +271,7 @@ export default function CheckoutPage() {
         phone: normalizedPhone,
         total: orderTotal,
         orderType,
+        analyticsItems: analyticsItems(cartSnapshot),
         historyKey: session?.user.id ? `sc_orders_${session.user.id}` : 'sc_orders_guest',
         marketingOptIn: marketingFinal,
       });

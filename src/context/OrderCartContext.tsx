@@ -1,5 +1,6 @@
 'use client';
 import { createContext, useContext, useEffect, useReducer, useCallback, useMemo, useRef, useState } from 'react';
+import { trackAddToCart } from '@/lib/order/orderAnalytics';
 import toast from 'react-hot-toast';
 import type { Cart, CartItem, OrderType, SelectedModifier, DeliveryDetails } from '@/types/order';
 
@@ -165,7 +166,10 @@ export function OrderCartProvider({ children, storeId }: { children: React.React
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
   }, [cart, storeId]);
 
-  const addItem = useCallback((payload: AddToCartPayload) => dispatch({ type: 'ADD', payload }), []);
+  const addItem = useCallback((payload: AddToCartPayload) => {
+    dispatch({ type: 'ADD', payload });
+    trackAddToCart(payload);
+  }, []);
   const updateQuantity = useCallback((cartItemId: string, quantity: number) => dispatch({ type: 'UPDATE_QTY', cartItemId, quantity }), []);
   const updateInstructions = useCallback((cartItemId: string, notes: string) => dispatch({ type: 'UPDATE_NOTES', cartItemId, notes }), []);
   const removeItem = useCallback((cartItemId: string) => dispatch({ type: 'REMOVE', cartItemId }), []);
