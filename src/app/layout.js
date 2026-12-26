@@ -170,15 +170,17 @@ export default function RootLayout({ children, isAdminPage }) {
             Google's own snippet. When app/cookies changes, change version too, and visitors are asked again. */}
         <CookieConsent
           config={{
-            version: "2026-12-22",
+            version: "2026-12-26",
             policyHref: "/cookies",
             necessary: "Your cookie choice, sign-in, basket and checkout details, so the website and ordering work.",
             gtmId: "GTM-5W5VLGC4",
+            // The Google Analytics tag inside that container: change both together.
+            measurementId: "G-K68FDPFQ7N",
             categories: [
               {
                 key: "analytics",
                 title: "Analytics",
-                description: "Google Analytics counts visits and shows which pages are used. It sets the _ga cookies."
+                description: "Google Analytics counts visits and orders, and shows which pages are used. It sets the _ga cookies."
               },
               {
                 key: "media",

@@ -15,7 +15,7 @@ export default function CookiesPage() {
       <Navbar />
       <main className='container mx-auto max-w-3xl container-px py-16 font-source leading-relaxed text-gray-700'>
         <h1 className='font-julius text-3xl text-gray-900'>Cookie Policy</h1>
-        <p className='mt-2 text-sm text-gray-500'>Khaleej Mandi House · Last updated 22 December 2026</p>
+        <p className='mt-2 text-sm text-gray-500'>Khaleej Mandi House · Last updated 26 December 2026</p>
         <div className='space-y-3'>
           <h2 className='pt-6 text-xl font-bold text-gray-900'>What we use</h2>
           <p>Cookies and browser storage are small pieces of information kept on your device. The necessary items below are always on, because the website needs them. Optional items are used only if you allow them.</p>
@@ -32,7 +32,7 @@ export default function CookiesPage() {
           </ul>
           <h2 className='pt-6 text-xl font-bold text-gray-900'>Optional</h2>
           <ul className='list-disc space-y-2 pl-5'>
-            <li><strong>Analytics: Google Analytics, loaded through Google Tag Manager (_ga and _ga_…)</strong>: Counting visits and seeing which pages are used. <em>Up to 2 years.</em></li>
+            <li><strong>Analytics: Google Analytics, loaded through Google Tag Manager (_ga and _ga_…)</strong>: Counting visits and orders, and seeing which pages are used. <em>Up to 2 years.</em></li>
             <li><strong>Maps and videos: Google Maps</strong>: Showing our map on the contact page. Google may set its own cookies. <em>Set by Google.</em></li>
           </ul>
           <h2 className='pt-6 text-xl font-bold text-gray-900'>Your choice</h2>

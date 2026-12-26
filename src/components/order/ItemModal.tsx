@@ -1,11 +1,12 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { X, Plus, Minus, Check, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { useCart } from '@/context/OrderCartContext';
 import type { MenuItem, ModifierGroup, Modifier, SelectedModifier } from '@/types/order';
 import { getMinItemPrice, hasRequiredModifiers } from '@/lib/order/pricing';
+import { trackViewItem } from '@/lib/order/orderAnalytics';
 import { useOrderingPaused } from '@/lib/order/useOrderingPaused';
 import { markOpenedFromMenu } from '@/lib/order/itemNavigation';
 import toast from 'react-hot-toast';
@@ -28,6 +29,14 @@ export default function ItemModal({ item, onClose }: Props) {
   const [selections, setSelections] = useState<SelectionMap>({});
   const [specialInstructions, setSpecialInstructions] = useState('');
   const [justAdded, setJustAdded] = useState(false);
+
+  // Once per opening, at the price first shown.
+  const viewed = useRef('');
+  useEffect(() => {
+    if (viewed.current === item.id) return;
+    viewed.current = item.id;
+    trackViewItem(item.id, item.name, startingPrice);
+  }, [item.id, item.name, startingPrice]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
