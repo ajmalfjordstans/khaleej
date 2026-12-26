@@ -8,7 +8,9 @@
 // - categories: the optional things this site uses. With none, the banner is a short notice with
 //   an OK button, as there is nothing to accept or refuse.
 // - version: change it whenever the cookie policy page changes, and visitors are asked again.
-// - gtmId: Google Tag Manager loads only after "analytics" is allowed.
+// - googleTag: Google Analytics, only after "analytics" is allowed. Its ID comes from ShopCube, where the
+//   restaurant connects it (Admin, Website Analytics), so nothing changes here when it does.
+// - gtmId: Google Tag Manager instead, for a site that has its own. Never both, or visits count twice.
 // - Any element with data-cookie-settings opens the settings.
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -37,6 +39,7 @@ export type CookieConsentConfig = {
   policyHref: string;
   necessary: string;
   categories: CookieCategory[];
+  googleTag?: { api: string; store: string };
   gtmId?: string;
   theme: CookieTheme;
 };
@@ -113,7 +116,7 @@ export function saveCookieChoices(choices: Choices) {
   setSaved(next);
 }
 
-// ---- Google Tag Manager, only with "analytics" allowed ----
+// ---- Google Analytics, only with "analytics" allowed ----
 
 type GtagWindow = Window & { dataLayer?: unknown[]; __scConsentDefault?: boolean };
 
@@ -138,8 +141,62 @@ function removeAnalyticsCookies() {
   }
 }
 
-function applyAnalytics(gtmId: string | undefined, allowed: boolean) {
-  if (!gtmId) return;
+// Addresses that open someone's order, booking or password reset, or that Stripe sends a payment back
+// to. Google would be sent the whole address, so it isn't loaded until the visitor is on another one.
+const PRIVATE_ADDRESS = /[?#&](t|token|reviewToken|payment_intent|payment_intent_client_secret|setup_intent|redirect_status|email|phone)=/i;
+
+let analyticsAllowed = false;
+let loadStarted = false;
+let measurementId: string | null = null;
+
+function onPublicAddress(run: () => void) {
+  if (!PRIVATE_ADDRESS.test(window.location.search + window.location.hash)) run();
+  else setTimeout(() => onPublicAddress(run), 500);
+}
+
+function addScript(src: string) {
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = src;
+  document.head.appendChild(s);
+}
+
+async function loadAnalytics({ gtmId, googleTag }: CookieConsentConfig) {
+  if (gtmId) {
+    const w = window as GtagWindow;
+    onPublicAddress(() => {
+      if (!analyticsAllowed) { loadStarted = false; return; }
+      w.dataLayer?.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+      addScript(`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`);
+    });
+    return;
+  }
+  if (!googleTag) return;
+  try {
+    const res = await fetch(`${googleTag.api.replace(/\/+$/, '')}/store/analytics/tag/${googleTag.store}`);
+    const id = (await res.json())?.data?.measurementId;
+    if (!/^G-[A-Z0-9]+$/.test(id ?? '')) return; // not connected in ShopCube
+    onPublicAddress(() => {
+      if (!analyticsAllowed) { loadStarted = false; return; }
+      measurementId = id;
+      gtag('js', new Date());
+      const from = document.referrer;
+      gtag('config', id, {
+        // The page before may have had a private address too.
+        ...(PRIVATE_ADDRESS.test(from) && { page_referrer: from.split(/[?#]/)[0] }),
+        // Back from paying: Stripe is not where the visitor came from.
+        ...(/^https:\/\/([^/]+\.)?stripe\.com(\/|$)/.test(from) && { ignore_referrer: 'true' }),
+      });
+      addScript(`https://www.googletagmanager.com/gtag/js?id=${id}`);
+    });
+  } catch {
+    loadStarted = false; /* offline or blocked: the website works the same without it */
+  }
+}
+
+function applyAnalytics(config: CookieConsentConfig, allowed: boolean) {
+  if (!config.gtmId && !config.googleTag) return;
+  analyticsAllowed = allowed;
   const w = window as GtagWindow;
   if (!w.__scConsentDefault) {
     gtag('consent', 'default', {
@@ -151,14 +208,11 @@ function applyAnalytics(gtmId: string | undefined, allowed: boolean) {
     w.__scConsentDefault = true;
   }
   gtag('consent', 'update', { analytics_storage: allowed ? 'granted' : 'denied' });
-  if (allowed && !document.getElementById('sc-gtm')) {
-    w.dataLayer = w.dataLayer || [];
-    w.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-    const s = document.createElement('script');
-    s.id = 'sc-gtm';
-    s.async = true;
-    s.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`;
-    document.head.appendChild(s);
+  // Google's own switch: without it, a tag that is already running still sends visits without cookies.
+  if (measurementId) (window as unknown as Record<string, unknown>)[`ga-disable-${measurementId}`] = !allowed;
+  if (allowed && !loadStarted) {
+    loadStarted = true;
+    void loadAnalytics(config);
   }
   if (!allowed) removeAnalyticsCookies();
 }
@@ -180,8 +234,8 @@ export function CookieConsent({ config }: { config: CookieConsentConfig }) {
   }, [config]);
 
   useEffect(() => {
-    if (mounted) applyAnalytics(config.gtmId, Boolean(choice?.choices.analytics));
-  }, [mounted, choice, config.gtmId]);
+    if (mounted) applyAnalytics(config, Boolean(choice?.choices.analytics));
+  }, [mounted, choice, config]);
 
   const openSettings = useCallback(() => {
     setDraft({ ...(saved?.choices ?? {}) });
