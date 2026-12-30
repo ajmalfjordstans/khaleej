@@ -8,6 +8,7 @@
  * details are parked in sessionStorage until then).
  */
 import { rememberConsent } from './consent';
+import { trackPurchase, type AnalyticsItem } from './orderAnalytics';
 
 export interface PlacedOrderDetails {
   phone: string;
@@ -16,6 +17,8 @@ export interface PlacedOrderDetails {
   historyKey: string;
   /** The marketing opt-in given on this order, remembered so checkout only asks on a first order. */
   marketingOptIn?: boolean;
+  /** The basket for Google Analytics (names and prices only), as the cart is empty by the time it is sent. */
+  analyticsItems?: AnalyticsItem[];
 }
 
 const PENDING_KEY = 'sc_pending_checkout_details';
@@ -27,6 +30,7 @@ export function recordPlacedOrder(orderId: string, d: PlacedOrderDetails): boole
   } catch { /* best-effort */ }
 
   rememberConsent(d.phone, d.marketingOptIn === true);
+  trackPurchase(orderId, d.total, d.analyticsItems);
 
   const entry = { id: orderId, phone: d.phone, total: d.total, orderType: d.orderType, createdAt: new Date().toISOString() };
   try {

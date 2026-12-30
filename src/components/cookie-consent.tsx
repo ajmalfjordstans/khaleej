@@ -2,16 +2,21 @@
 
 // Cookie notice and settings for this website. The visitor's choice is kept in their own browser
 // (the sc_cookie_choice cookie) and, with `record` set, also sent to ShopCube so the restaurant can
-// see it in Admin → Cookie choices. The Nombox, TyMalabar, Zaza and Pastai websites have an older
-// copy without `record`: they offer no choice, so there is nothing to record. Copy this file there if
-// they ever get an optional category. Cardiff Catering Company has its own version
+// see it in Admin → Cookie choices. The same file is copied into the Nombox, TyMalabar, Zaza and
+// Pastai websites: keep the copies in step. Cardiff Catering Company has its own version
 // (context/CookieConsentContext.js).
 //
 // - categories: the optional things this site uses. With none, the banner is a short notice with
 //   an OK button, as there is nothing to accept or refuse.
 // - version: change it whenever the cookie policy page changes, and visitors are asked again.
 // - record: the ShopCube API address and this restaurant's store slug.
-// - gtmId: Google Tag Manager loads only after "analytics" is allowed.
+// - googleTag: Google Analytics, only after "analytics" is allowed. Its ID comes from ShopCube, where the
+//   restaurant connects it (Admin, Website Analytics), so nothing changes here when it does.
+// - measurementId: the same tag when the page already knows its ID (ShopCube's own ordering pages).
+// - gtmId: Google Tag Manager instead, for a site that has its own. It loads the tag itself, so there
+//   measurementId only says where ordering steps go; without it Google drops them.
+// - cookieName, anyVersion: for ShopCube's ordering pages, see components/StoreAnalytics.tsx there.
+// - trackEvent: ordering steps, sent only while analytics is allowed (see orderAnalytics.ts).
 // - Any element with data-cookie-settings opens the settings.
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -40,6 +45,11 @@ export type CookieConsentConfig = {
   policyHref: string;
   necessary: string;
   categories: CookieCategory[];
+  googleTag?: { api: string; store: string };
+  measurementId?: string;
+  cookieName?: string;
+  /** Accept a choice saved under another policy version, such as the restaurant's own website's. */
+  anyVersion?: boolean;
   gtmId?: string;
   record?: { api: string; store?: string };
   theme: CookieTheme;
@@ -50,6 +60,7 @@ type Choices = Partial<Record<CookieCategoryKey, boolean>>;
 type SavedChoice = { version: string; choices: Choices; savedAt: number; id?: string; sent?: boolean };
 
 const COOKIE_NAME = 'sc_cookie_choice';
+const cookieName = (config: CookieConsentConfig) => config.cookieName ?? COOKIE_NAME;
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 183; // about 6 months
 const OPEN_EVENT = 'sc-cookie-settings';
 
@@ -80,9 +91,9 @@ export function openCookieSettings() {
   window.dispatchEvent(new Event(OPEN_EVENT));
 }
 
-function readCookie(): SavedChoice | null {
+function readCookie(config: CookieConsentConfig): SavedChoice | null {
   try {
-    const prefix = `${COOKIE_NAME}=`;
+    const prefix = `${cookieName(config)}=`;
     const entry = document.cookie
       .split(';')
       .map((part) => part.trim())
@@ -93,11 +104,11 @@ function readCookie(): SavedChoice | null {
   }
 }
 
-function writeCookie(choice: SavedChoice) {
+function writeCookie(config: CookieConsentConfig, choice: SavedChoice) {
   try {
     const secure = window.location.protocol === 'https:' ? '; Secure' : '';
     const age = Math.max(0, MAX_AGE_SECONDS - Math.floor((Date.now() - choice.savedAt) / 1000));
-    document.cookie = `${COOKIE_NAME}=${encodeURIComponent(JSON.stringify(choice))}; Path=/; Max-Age=${age}; SameSite=Lax${secure}`;
+    document.cookie = `${cookieName(config)}=${encodeURIComponent(JSON.stringify(choice))}; Path=/; Max-Age=${age}; SameSite=Lax${secure}`;
   } catch {
     /* cookies blocked: the choice still applies to this page view */
   }
@@ -133,7 +144,7 @@ function sendChoice(config: CookieConsentConfig, choice: SavedChoice) {
       // A refused record (400) would be refused again; anything else is worth another try.
       if (!res.ok && res.status !== 400) return;
       choice.sent = true;
-      if (saved === choice) writeCookie(choice);
+      if (saved === choice) writeCookie(config, choice);
     })
     .catch(() => {
       /* offline or blocked */
@@ -142,8 +153,8 @@ function sendChoice(config: CookieConsentConfig, choice: SavedChoice) {
 
 function readChoice(config: CookieConsentConfig): SavedChoice | null {
   try {
-    const parsed = readCookie();
-    if (!parsed || parsed.version !== config.version || typeof parsed.savedAt !== 'number') return null;
+    const parsed = readCookie(config);
+    if (!parsed || (parsed.version !== config.version && !config.anyVersion) || typeof parsed.savedAt !== 'number') return null;
     if (Date.now() - parsed.savedAt >= MAX_AGE_SECONDS * 1000) return null;
     const choices: Choices = {};
     for (const c of config.categories) {
@@ -164,13 +175,13 @@ export function saveCookieChoices(choices: Choices) {
   for (const c of config.categories) complete[c.key] = Boolean(choices[c.key]);
   const next: SavedChoice = { version: config.version, choices: complete, savedAt: Date.now() };
   // The same id is kept when someone changes their mind, so the records form a history.
-  if (config.record) next.id = saved?.id ?? readCookie()?.id ?? newVisitorId();
-  writeCookie(next);
+  if (config.record) next.id = saved?.id ?? readCookie(config)?.id ?? newVisitorId();
+  writeCookie(config, next);
   setSaved(next);
   sendChoice(config, next);
 }
 
-// ---- Google Tag Manager, only with "analytics" allowed ----
+// ---- Google Analytics, only with "analytics" allowed ----
 
 type GtagWindow = Window & { dataLayer?: unknown[]; __scConsentDefault?: boolean };
 
@@ -195,8 +206,100 @@ function removeAnalyticsCookies() {
   }
 }
 
-function applyAnalytics(gtmId: string | undefined, allowed: boolean) {
-  if (!gtmId) return;
+// Addresses that open someone's order, booking or password reset, or that Stripe sends a payment back
+// to. Google would be sent the whole address, so it isn't loaded until the visitor is on another one.
+const PRIVATE_ADDRESS = /[?#&](t|token|reviewToken|payment_intent|payment_intent_client_secret|setup_intent|redirect_status|email|phone)=/i;
+
+// Undefined until the saved choice has been read: ordering steps before that wait in `waiting`.
+let analyticsAllowed: boolean | undefined;
+let loadStarted = false;
+let measurementId: string | null = null;
+let tagReady = false;
+let waiting: [string, Record<string, unknown>][] = [];
+
+/** Sends an ordering step to Google Analytics, or drops it when the visitor hasn't allowed that. */
+export function trackEvent(name: string, params: Record<string, unknown>) {
+  if (analyticsAllowed === false) return;
+  // Waits while the tag loads: after a card payment the order is known before the address is public.
+  if (!tagReady) waiting = [...waiting, [name, params] as [string, Record<string, unknown>]].slice(-20);
+  else gtag('event', name, measurementId ? { ...params, send_to: measurementId } : params);
+}
+
+function setTagReady() {
+  tagReady = true;
+  const events = waiting;
+  waiting = [];
+  events.forEach(([name, params]) => trackEvent(name, params));
+}
+
+/** Leaving this website's pages without a page load, such as to another store on ShopCube. */
+function stopAnalytics() {
+  if (measurementId) (window as unknown as Record<string, unknown>)[`ga-disable-${measurementId}`] = true;
+  analyticsAllowed = undefined;
+  loadStarted = false;
+  measurementId = null;
+  tagReady = false;
+  waiting = [];
+}
+
+function onPublicAddress(run: () => void) {
+  if (!PRIVATE_ADDRESS.test(window.location.search + window.location.hash)) run();
+  else setTimeout(() => onPublicAddress(run), 500);
+}
+
+function addScript(src: string) {
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = src;
+  document.head.appendChild(s);
+}
+
+async function loadAnalytics({ gtmId, googleTag, measurementId: knownId }: CookieConsentConfig) {
+  if (gtmId) {
+    const w = window as GtagWindow;
+    onPublicAddress(() => {
+      if (!analyticsAllowed) { loadStarted = false; return; }
+      if (knownId) {
+        measurementId = knownId;
+        (window as unknown as Record<string, unknown>)[`ga-disable-${knownId}`] = false;
+      }
+      w.dataLayer?.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+      addScript(`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`);
+      setTagReady();
+    });
+    return;
+  }
+  try {
+    let id: string | undefined = knownId;
+    if (googleTag) {
+      const res = await fetch(`${googleTag.api.replace(/\/+$/, '')}/store/analytics/tag/${googleTag.store}`);
+      id = (await res.json())?.data?.measurementId;
+    }
+    if (!id || !/^G-[A-Z0-9]+$/.test(id)) return; // not connected in ShopCube
+    const tag = id;
+    onPublicAddress(() => {
+      if (!analyticsAllowed) { loadStarted = false; return; }
+      measurementId = tag;
+      (window as unknown as Record<string, unknown>)[`ga-disable-${tag}`] = false;
+      gtag('js', new Date());
+      const from = document.referrer;
+      gtag('config', tag, {
+        // The page before may have had a private address too.
+        ...(PRIVATE_ADDRESS.test(from) && { page_referrer: from.split(/[?#]/)[0] }),
+        // Back from paying: Stripe is not where the visitor came from.
+        ...(/^https:\/\/([^/]+\.)?stripe\.com(\/|$)/.test(from) && { ignore_referrer: 'true' }),
+      });
+      addScript(`https://www.googletagmanager.com/gtag/js?id=${tag}`);
+      setTagReady();
+    });
+  } catch {
+    loadStarted = false; /* offline or blocked: the website works the same without it */
+  }
+}
+
+function applyAnalytics(config: CookieConsentConfig, allowed: boolean) {
+  if (!config.gtmId && !config.googleTag && !config.measurementId) return;
+  analyticsAllowed = allowed;
   const w = window as GtagWindow;
   if (!w.__scConsentDefault) {
     gtag('consent', 'default', {
@@ -208,16 +311,16 @@ function applyAnalytics(gtmId: string | undefined, allowed: boolean) {
     w.__scConsentDefault = true;
   }
   gtag('consent', 'update', { analytics_storage: allowed ? 'granted' : 'denied' });
-  if (allowed && !document.getElementById('sc-gtm')) {
-    w.dataLayer = w.dataLayer || [];
-    w.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-    const s = document.createElement('script');
-    s.id = 'sc-gtm';
-    s.async = true;
-    s.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`;
-    document.head.appendChild(s);
+  // Google's own switch: without it, a tag that is already running still sends visits without cookies.
+  if (measurementId) (window as unknown as Record<string, unknown>)[`ga-disable-${measurementId}`] = !allowed;
+  if (allowed && !loadStarted) {
+    loadStarted = true;
+    void loadAnalytics(config);
   }
-  if (!allowed) removeAnalyticsCookies();
+  if (!allowed) {
+    waiting = [];
+    removeAnalyticsCookies();
+  }
 }
 
 // ---- The banner and settings ----
@@ -238,8 +341,11 @@ export function CookieConsent({ config }: { config: CookieConsentConfig }) {
   }, [config]);
 
   useEffect(() => {
-    if (mounted) applyAnalytics(config.gtmId, Boolean(choice?.choices.analytics));
-  }, [mounted, choice, config.gtmId]);
+    // Not `choice`: on the first run that can still be the previous store's, before this one's is read.
+    if (loaded && activeConfig === config) applyAnalytics(config, Boolean(saved?.choices.analytics));
+  }, [mounted, choice, config]);
+
+  useEffect(() => stopAnalytics, []);
 
   const openSettings = useCallback(() => {
     setDraft({ ...(saved?.choices ?? {}) });

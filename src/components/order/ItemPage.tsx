@@ -11,6 +11,7 @@ import { getStoreBySlugApi, getPublicMenuApi } from '@/lib/order/api';
 import { STORE_SLUG } from '@/lib/order/config';
 import { useOrderingPaused } from '@/lib/order/useOrderingPaused';
 import { getMinItemPrice, hasRequiredModifiers } from '@/lib/order/pricing';
+import { trackViewItem } from '@/lib/order/orderAnalytics';
 import { wasOpenedFromMenu } from '@/lib/order/itemNavigation';
 import type { Category, MenuItem, ModifierGroup, Modifier, SelectedModifier } from '@/types/order';
 
@@ -83,6 +84,14 @@ function ItemDetail({ item, categoryName }: { item: MenuItem; categoryName: stri
   const [selections, setSelections] = useState<SelectionMap>({});
   const [specialInstructions, setSpecialInstructions] = useState('');
   const [justAdded, setJustAdded] = useState(false);
+
+  // Once per opening, at the price first shown.
+  const viewed = useRef('');
+  useEffect(() => {
+    if (viewed.current === item.id) return;
+    viewed.current = item.id;
+    trackViewItem(item.id, item.name, startingPrice);
+  }, [item.id, item.name, startingPrice]);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => { if (leaveTimer.current) clearTimeout(leaveTimer.current); }, []);
